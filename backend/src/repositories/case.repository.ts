@@ -43,8 +43,9 @@ export function caseRepository(db: DatabaseSync) {
   function insert(candidate: CreateCase, id = randomUUID() as string, seed = false) {
     const input = createCase.parse(candidate)
     return transaction(db, () => {
-      if (byId.get(input.caseReference, input.caseReference)) {
-        if (seed) return get(input.caseReference)
+      const existing = byId.get(input.caseReference, input.caseReference) as CaseRow | undefined
+      if (existing) {
+        if (seed && existing.id === id) return read(existing)
         throw new ApiError(409, 'CASE_REFERENCE_EXISTS', 'The case reference already exists.')
       }
       const date = now()

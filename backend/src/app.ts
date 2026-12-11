@@ -65,7 +65,8 @@ export function createApp(db: DatabaseSync, options: { agents?: Agents; timing?:
   })
   app.get('/api/cases', (_req, res) => success(res, cases.list().map(item => {
     const { id, caseReference, customerName, customerType, createdAt, updatedAt } = item
-    return { id, caseReference, customerName, customerType, createdAt, updatedAt, latestReview: reviews.list(id)[0] ?? null }
+    return { id, caseReference, customerName, customerType, createdAt, updatedAt,
+      documentCount: item.documents.length, latestReview: reviews.list(id)[0] ?? null }
   })))
   app.get('/api/cases/:id', (req, res) => {
     const item = cases.get(idOf(req))

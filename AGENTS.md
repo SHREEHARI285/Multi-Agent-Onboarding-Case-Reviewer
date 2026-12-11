@@ -1,6 +1,6 @@
 # BankGuard AI workspace guidance
 
-The user has authorized backend implementation. The frontend workspace is reserved for a later phase. [The backend README](readme.md) describes the implemented contract. The initial [planning proposals](docs/planning/) remain available for historical context, and the later backend requirements supersede them where they differ.
+The user has authorized backend and frontend implementation. [The README](README.md) describes the implemented contracts and local setup. The initial [planning proposals](docs/planning/) remain available for historical context, and later requirements supersede them where they differ.
 
 ## Requirements for implementation
 

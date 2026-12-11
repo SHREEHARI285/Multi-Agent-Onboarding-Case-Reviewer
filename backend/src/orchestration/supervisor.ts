@@ -18,6 +18,10 @@ function validateEvidence(output: AgentOutput, onboardingCase: OnboardingCase) {
   }
 }
 
+function isOutputFor<N extends AgentName>(output: AgentOutput, name: N): output is OutputFor<N> {
+  return output.agentName === name
+}
+
 function approvalAllowed(onboardingCase: OnboardingCase, timestamp: string) {
   // Check approval eligibility against the source fixture as well as the agent reports.
   const completeness = documentRule({ onboardingCase }, timestamp)
@@ -54,8 +58,8 @@ export function createSupervisor(
             agent.execute(parsed.data, { signal, timestamp: now() }))
           const canonical = agentOutput.safeParse(value)
           const result = agent.outputSchema.safeParse(value)
-          if (!canonical.success || !result.success || canonical.data.agentName !== agent.id) throw new AgentError('INVALID_OUTPUT')
-          output = result.data
+          if (!canonical.success || !result.success || !isOutputFor(canonical.data, agent.id)) throw new AgentError('INVALID_OUTPUT')
+          output = canonical.data
           validateEvidence(output, onboardingCase)
           const ids = output.findings.map(item => item.id)
           if (new Set(ids).size !== ids.length || (agent.id !== 'RECOMMENDATION' && ids.some(id => findingIds.has(id)))) {
@@ -88,11 +92,15 @@ export function createSupervisor(
       const result = handoff && await step(agents.RECOMMENDATION, handoff, output => {
         const expected = recommendationRule(handoff, output.timestamp)
         const cited = new Set(output.supportingFindingIds)
+        const evidence = new Set(expected.evidence.map(entry => JSON.stringify(entry)))
         if (output.recommendation !== expected.recommendation ||
           (output.recommendation === 'APPROVE' && !approvalAllowed(onboardingCase, output.timestamp)) ||
           (output.recommendation === 'REJECT' && !onboardingCase.riskIndicators.confirmedProhibitedActivity) ||
           cited.size !== output.supportingFindingIds.length || cited.size !== findingIds.size ||
           [...cited].some(id => !findingIds.has(id)) ||
+          output.evidence.length !== evidence.size ||
+          new Set(output.evidence.map(entry => JSON.stringify(entry))).size !== evidence.size ||
+          output.evidence.some(entry => !evidence.has(JSON.stringify(entry))) ||
           output.findings.length !== expected.findings.length ||
           output.findings.some(item => !expected.findings.some(source => JSON.stringify(source) === JSON.stringify(item)))) {
           throw new AgentError('INVALID_OUTPUT')

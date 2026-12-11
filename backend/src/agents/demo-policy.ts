@@ -12,6 +12,8 @@ const caseRef = (field: Extract<EvidenceReference, { source: 'CASE' }>['field'])
   ({ source: 'CASE', field })
 const docRef = (doc: CaseDocument, field: Extract<EvidenceReference, { source: 'DOCUMENT' }>['field']): EvidenceReference =>
   ({ source: 'DOCUMENT', documentId: doc.id, field })
+const uniqueEvidence = (evidence: EvidenceReference[]) =>
+  [...new Map(evidence.map(entry => [JSON.stringify(entry), entry])).values()]
 const usable = (doc: CaseDocument) =>
   doc.verificationStatus === 'VERIFIED' && requiredFields[doc.documentType].every(field => !!doc.documentData[field])
 
@@ -47,9 +49,13 @@ export const documentRule: Rule<InputFor['DOCUMENT_COMPLETENESS'], OutputFor<'DO
       }))
     ]
     const covered = requiredDocuments.filter(type => onboardingCase.documents.some(doc => doc.documentType === type && usable(doc)))
+    const details = common(findings, timestamp, findings.length ? 'Required documentation has gaps.' : 'Required documentation is complete.',
+      findings.length ? 'Obtain usable synthetic documentation.' : 'Compare case details against the documents.')
     return {
-      ...common(findings, timestamp, findings.length ? 'Required documentation has gaps.' : 'Required documentation is complete.',
-        findings.length ? 'Obtain usable synthetic documentation.' : 'Compare case details against the documents.'),
+      ...details,
+      evidence: uniqueEvidence([...details.evidence, ...onboardingCase.documents
+        .filter(doc => requiredDocuments.includes(doc.documentType) && usable(doc))
+        .map(doc => docRef(doc, 'verificationStatus'))]),
       agentName: 'DOCUMENT_COMPLETENESS', requiredDocuments, presentDocuments, missingDocuments,
       invalidDocuments: invalid.map(doc => doc.id), completenessPercentage: Math.round(100 * covered.length / requiredDocuments.length),
       requiresReview: findings.length > 0
@@ -72,6 +78,7 @@ export const identityRule: Rule<InputFor['IDENTITY_CONSISTENCY'], OutputFor<'IDE
     ]
     const matchedFields: Field[] = [], mismatchedFields: Field[] = [], unverifiedFields: Field[] = []
     const findings: AgentFinding[] = []
+    const verifiedEvidence: EvidenceReference[] = []
     for (const [field, type, key, path, expected] of comparisons) {
       const docs = c.documents.filter(doc => doc.documentType === type && usable(doc) && !completeness.invalidDocuments.includes(doc.id))
       const claims = field === 'NAME' ? [expected, c.customerName] : [expected]
@@ -88,11 +95,14 @@ export const identityRule: Rule<InputFor['IDENTITY_CONSISTENCY'], OutputFor<'IDE
             ...docs.map(doc => docRef(doc, `documentData.${key}`))] })
       } else {
         matchedFields.push(field)
+        verifiedEvidence.push(caseRef(path), ...docs.map(doc => docRef(doc, `documentData.${key}`)))
       }
     }
+    const details = common(findings, timestamp, findings.length ? 'Some case fields could not be reconciled.' : 'Comparable synthetic fields match.',
+      findings.length ? 'Resolve the listed discrepancies.' : 'Evaluate synthetic risk signals.')
     return {
-      ...common(findings, timestamp, findings.length ? 'Some case fields could not be reconciled.' : 'Comparable synthetic fields match.',
-        findings.length ? 'Resolve the listed discrepancies.' : 'Evaluate synthetic risk signals.'),
+      ...details,
+      evidence: uniqueEvidence([...details.evidence, ...verifiedEvidence]),
       status: unverifiedFields.length && !mismatchedFields.length ? 'INCONCLUSIVE' : findings.length ? 'ISSUES_FOUND' : 'CLEAR',
       agentName: 'IDENTITY_CONSISTENCY', matchedFields, mismatchedFields, unverifiedFields, requiresReview: findings.length > 0
     }
@@ -118,9 +128,12 @@ export const riskRule: Rule<InputFor['RISK_INDICATOR'], OutputFor<'RISK_INDICATO
       summary: 'Document or identity checks have unresolved findings.',
       policyReference: 'DEMO-03', evidence: upstream.flatMap(finding => finding.evidence)
     })
+    const details = common(findings, timestamp, findings.length ? 'Synthetic risk factors require review.' : 'No synthetic risk factors were found.',
+      findings.length ? 'Review the cited demonstration policy and evidence.' : 'Consolidate the completed checks.')
     return {
-      ...common(findings, timestamp, findings.length ? 'Synthetic risk factors require review.' : 'No synthetic risk factors were found.',
-        findings.length ? 'Review the cited demonstration policy and evidence.' : 'Consolidate the completed checks.'),
+      ...details,
+      evidence: uniqueEvidence([...details.evidence, caseRef('riskIndicators.confirmedProhibitedActivity'),
+        caseRef('riskIndicators.unresolvedScreeningFlag')]),
       agentName: 'RISK_INDICATOR', riskLevel: confirmedProhibitedActivity ? 'HIGH' : findings.length ? 'MEDIUM' : 'LOW',
       policyReferences: findings.flatMap(finding => finding.policyReference ? [finding.policyReference] : []),
       riskFactors: findings.map(finding => finding.summary), confirmedViolation: confirmedProhibitedActivity, requiresReview: findings.length > 0
@@ -148,6 +161,8 @@ export const recommendationRule: Rule<InputFor['RECOMMENDATION'], OutputFor<'REC
     const next = recommendation === 'APPROVE' ? 'Apply the configured simulation review policy.' : 'Review the cited findings.'
     return {
       ...common(findings, timestamp, explanation, next), agentName: 'RECOMMENDATION', recommendation,
+      evidence: uniqueEvidence([...(findings.length ? findings.flatMap(item => item.evidence)
+        : [completeness, identity, risk].flatMap(report => report.evidence))]),
       explanation, supportingFindingIds: findings.map(item => item.id), unresolvedIssues: findings.map(item => item.summary),
       nextSteps: [next]
     }

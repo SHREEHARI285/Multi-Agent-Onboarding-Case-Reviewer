@@ -27,6 +27,8 @@ describe('review API', () => {
     expect(health.headers['x-request-id']).toBe(health.body.requestId)
     expect(health.headers['x-content-type-options']).toBe('nosniff')
     await api.get('/api/cases/UNKNOWN').expect(404)
+    await api.get('/api/cases/invalid%20identifier').expect(400)
+    await api.get('/api/reviews/' + 'a'.repeat(81)).expect(400)
     await api.get('/api/missing').expect(404)
     const error = await api.post('/api/cases/CASE-001/reviews').send({ autonomyMode: 'ALWAYS' }).expect(400)
     expect(error.body).toMatchObject({ success: false, error: { code: 'VALIDATION_ERROR' }, requestId: expect.any(String) })
@@ -39,6 +41,7 @@ describe('review API', () => {
     seedDatabase(db)
     const cases = await api.get('/api/cases').expect(200)
     expect(cases.body.data).toHaveLength(6)
+    expect(cases.body.data[0]).toMatchObject({ caseReference: 'CASE-001', documentCount: 2 })
     const original = (await api.get('/api/cases/CASE-001').expect(200)).body.data
     const { caseReference, customerName, customerType, identityDetails, addressDetails, employmentDetails, riskIndicators } = original
     const docs = original.documents.map(({ documentType, documentReference, documentData, verificationStatus }:
@@ -60,6 +63,7 @@ describe('review API', () => {
       finalOutcome: null, requiresHumanReview: true })
     await api.post('/api/cases/CASE-001/reviews').send(mandatory).expect(409)
     await api.post('/api/reviews/' + id + '/decision').send({ ...decision, comments: ' ' }).expect(400)
+    await api.post('/api/reviews/' + id + '/decision').send({ ...decision, decision: 'UNKNOWN' }).expect(400)
     const returned = await api.post('/api/reviews/' + id + '/decision').send({ ...decision, decision: 'RETURN_FOR_REVIEW' }).expect(200)
     expect(returned.body.data).toMatchObject({ workflowStatus: 'AWAITING_HUMAN_APPROVAL', finalOutcome: null })
     const finished = await api.post('/api/reviews/' + id + '/decision').send({ ...decision, decision: 'REJECT' }).expect(200)
@@ -127,6 +131,33 @@ describe('review API', () => {
       ] })
   })
 
+  it('routes a thrown permanent agent error to human review without retrying', async () => {
+    const agents = createAgents(new MockAIProvider())
+    const failing = vi.spyOn(agents.RISK_INDICATOR, 'execute').mockRejectedValue(new Error('private provider failure'))
+    const response = await request(createApp(db, { agents })).post('/api/cases/CASE-003/reviews').send(exception).expect(201)
+    expect(failing).toHaveBeenCalledOnce()
+    expect(response.text).not.toContain('private provider failure')
+    expect(response.body.data).toMatchObject({
+      recommendation: 'MANUAL_REVIEW', workflowStatus: 'AWAITING_EXCEPTION_REVIEW', finalOutcome: null,
+      executions: [
+        { executionStatus: 'SUCCEEDED' },
+        { executionStatus: 'SUCCEEDED', output: { mismatchedFields: ['NAME'] } },
+        { executionStatus: 'FAILED', errorMessage: 'AGENT_FAILURE' },
+        { executionStatus: 'SKIPPED' }
+      ]
+    })
+  })
+
+  it('persists only one final decision for overlapping requests', async () => {
+    const api = request(createApp(db))
+    const run = (await api.post('/api/cases/CASE-001/reviews').send(mandatory).expect(201)).body.data
+    const path = '/api/reviews/' + run.id + '/decision'
+    const results = await Promise.all([api.post(path).send(decision), api.post(path).send({ ...decision, decision: 'REJECT' })])
+    expect(results.map(result => result.status).sort()).toEqual([200, 409])
+    const detail = await api.get('/api/reviews/' + run.id).expect(200)
+    expect(detail.body.data.decisions).toHaveLength(1)
+  })
+
   it('bounds unresponsive agents and aborts both timed-out attempts', async () => {
     const agents = createAgents(new MockAIProvider())
     const aborts = vi.fn()
@@ -153,6 +184,20 @@ describe('review API', () => {
       recommendation: 'MANUAL_REVIEW', workflowStatus: 'AWAITING_EXCEPTION_REVIEW', finalOutcome: null,
       executions: [{ executionStatus: 'FAILED', errorMessage: 'INVALID_OUTPUT' },
         { executionStatus: 'SKIPPED' }, { executionStatus: 'SKIPPED' }, { executionStatus: 'SKIPPED' }]
+    })
+  })
+
+  it('does not auto-approve a recommendation that omits validated evidence', async () => {
+    const agents = createAgents(new MockAIProvider())
+    const execute = agents.RECOMMENDATION.execute
+    vi.spyOn(agents.RECOMMENDATION, 'execute').mockImplementation(async (input, context) => ({
+      ...await execute(input, context), evidence: []
+    }))
+    const response = await request(createApp(db, { agents })).post('/api/cases/CASE-001/reviews').send(exception).expect(201)
+    expect(response.body.data).toMatchObject({
+      recommendation: 'MANUAL_REVIEW', workflowStatus: 'AWAITING_EXCEPTION_REVIEW', finalOutcome: null,
+      executions: [{ executionStatus: 'SUCCEEDED' }, { executionStatus: 'SUCCEEDED' },
+        { executionStatus: 'SUCCEEDED' }, { executionStatus: 'FAILED', errorMessage: 'INVALID_OUTPUT' }]
     })
   })
 

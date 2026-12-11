@@ -60,4 +60,14 @@ describe('synthetic policy', () => {
     expect(uncertainty.risk).toMatchObject({ confirmedViolation: false, policyReferences: ['DEMO-02', 'DEMO-03'] })
     expect(violation.risk.findings[0].evidence).toContainEqual({ source: 'CASE', field: 'riskIndicators.confirmedProhibitedActivity' })
   })
+
+  it('keeps supporting evidence for a clean approval without manufacturing findings', async () => {
+    const reports = await evaluate('CASE-001')
+    expect(reports.recommendation.findings).toEqual([])
+    expect(reports.recommendation.evidence).toEqual(expect.arrayContaining([
+      { source: 'CASE', field: 'addressDetails.address' },
+      { source: 'CASE', field: 'riskIndicators.confirmedProhibitedActivity' },
+      { source: 'DOCUMENT', documentId: 'CASE-001-DOC-1', field: 'verificationStatus' }
+    ]))
+  })
 })
