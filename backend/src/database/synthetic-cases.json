@@ -1,0 +1,218 @@
+[
+  {
+    "caseReference": "CASE-001",
+    "customerName": "Fictional Applicant 001",
+    "customerType": "RETAIL",
+    "identityDetails": {
+      "name": "Fictional Applicant 001",
+      "identifier": "SYN-ID-001"
+    },
+    "addressDetails": {
+      "address": "1 Example Lane, Demo Township"
+    },
+    "employmentDetails": {},
+    "riskIndicators": {
+      "confirmedProhibitedActivity": false,
+      "unresolvedScreeningFlag": false
+    },
+    "documents": [
+      {
+        "documentType": "IDENTITY",
+        "documentReference": "SYN-DOC-001-IDENTITY",
+        "documentData": {
+          "name": "Fictional Applicant 001",
+          "identifier": "SYN-ID-001"
+        },
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "documentType": "ADDRESS_PROOF",
+        "documentReference": "SYN-DOC-001-ADDRESS-PROOF",
+        "documentData": {
+          "address": "1 Example Lane, Demo Township"
+        },
+        "verificationStatus": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "caseReference": "CASE-002",
+    "customerName": "Fictional Applicant 002",
+    "customerType": "RETAIL",
+    "identityDetails": {
+      "name": "Fictional Applicant 002",
+      "identifier": "SYN-ID-002"
+    },
+    "addressDetails": {
+      "address": "2 Example Lane, Demo Township"
+    },
+    "employmentDetails": {},
+    "riskIndicators": {
+      "confirmedProhibitedActivity": false,
+      "unresolvedScreeningFlag": false
+    },
+    "documents": [
+      {
+        "documentType": "IDENTITY",
+        "documentReference": "SYN-DOC-002-IDENTITY",
+        "documentData": {
+          "name": "Fictional Applicant 002",
+          "identifier": "SYN-ID-002"
+        },
+        "verificationStatus": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "caseReference": "CASE-003",
+    "customerName": "Fictional Applicant 003",
+    "customerType": "RETAIL",
+    "identityDetails": {
+      "name": "Fictional Applicant 003",
+      "identifier": "SYN-ID-003"
+    },
+    "addressDetails": {
+      "address": "3 Example Lane, Demo Township"
+    },
+    "employmentDetails": {},
+    "riskIndicators": {
+      "confirmedProhibitedActivity": false,
+      "unresolvedScreeningFlag": false
+    },
+    "documents": [
+      {
+        "documentType": "IDENTITY",
+        "documentReference": "SYN-DOC-003-IDENTITY",
+        "documentData": {
+          "name": "Fictional Applicant Alias",
+          "identifier": "SYN-ID-003"
+        },
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "documentType": "ADDRESS_PROOF",
+        "documentReference": "SYN-DOC-003-ADDRESS-PROOF",
+        "documentData": {
+          "address": "3 Example Lane, Demo Township"
+        },
+        "verificationStatus": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "caseReference": "CASE-004",
+    "customerName": "Fictional Applicant 004",
+    "customerType": "RETAIL",
+    "identityDetails": {
+      "name": "Fictional Applicant 004",
+      "identifier": "SYN-ID-004"
+    },
+    "addressDetails": {
+      "address": "4 Example Lane, Demo Township"
+    },
+    "employmentDetails": {},
+    "riskIndicators": {
+      "confirmedProhibitedActivity": true,
+      "unresolvedScreeningFlag": false
+    },
+    "documents": [
+      {
+        "documentType": "IDENTITY",
+        "documentReference": "SYN-DOC-004-IDENTITY",
+        "documentData": {
+          "name": "Fictional Applicant 004",
+          "identifier": "SYN-ID-004"
+        },
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "documentType": "ADDRESS_PROOF",
+        "documentReference": "SYN-DOC-004-ADDRESS-PROOF",
+        "documentData": {
+          "address": "4 Example Lane, Demo Township"
+        },
+        "verificationStatus": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "caseReference": "CASE-005",
+    "customerName": "Example Lantern Works 005 (Fictional)",
+    "customerType": "SME",
+    "identityDetails": {
+      "name": "Example Lantern Works 005 (Fictional)",
+      "registrationNumber": "SYN-REG-005"
+    },
+    "addressDetails": {
+      "address": "5 Example Lane, Demo Township"
+    },
+    "employmentDetails": {},
+    "riskIndicators": {
+      "confirmedProhibitedActivity": false,
+      "unresolvedScreeningFlag": false
+    },
+    "documents": [
+      {
+        "documentType": "BUSINESS_REGISTRATION",
+        "documentReference": "SYN-DOC-005-BUSINESS-REGISTRATION",
+        "documentData": {
+          "name": "Example Lantern Works 005 (Fictional)",
+          "registrationNumber": "SYN-REG-005"
+        },
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "documentType": "ADDRESS_PROOF",
+        "documentReference": "SYN-DOC-005-ADDRESS-PROOF",
+        "documentData": {
+          "address": "5 Example Lane, Demo Township"
+        },
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "documentType": "REPRESENTATIVE_IDENTITY",
+        "documentReference": "SYN-DOC-005-REPRESENTATIVE-IDENTITY",
+        "documentData": {
+          "name": "Fictional Representative 005",
+          "identifier": "SYN-ID-005"
+        },
+        "verificationStatus": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "caseReference": "CASE-006",
+    "customerName": "Example Lantern Works 006 (Fictional)",
+    "customerType": "SME",
+    "identityDetails": {
+      "name": "Example Lantern Works 006 (Fictional)"
+    },
+    "addressDetails": {
+      "address": "6 Example Lane, Demo Township"
+    },
+    "employmentDetails": {},
+    "riskIndicators": {
+      "confirmedProhibitedActivity": false,
+      "unresolvedScreeningFlag": true
+    },
+    "documents": [
+      {
+        "documentType": "ADDRESS_PROOF",
+        "documentReference": "SYN-DOC-006-ADDRESS-PROOF",
+        "documentData": {
+          "address": "6 Example Lane, Demo Township"
+        },
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "documentType": "REPRESENTATIVE_IDENTITY",
+        "documentReference": "SYN-DOC-006-REPRESENTATIVE-IDENTITY",
+        "documentData": {
+          "name": "Fictional Representative 006",
+          "identifier": "SYN-ID-006"
+        },
+        "verificationStatus": "VERIFIED"
+      }
+    ]
+  }
+]

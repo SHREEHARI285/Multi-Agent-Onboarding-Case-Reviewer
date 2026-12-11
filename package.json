@@ -1,0 +1,12 @@
+{
+  "name": "bankguard-ai",
+  "private": true,
+  "engines": { "node": ">=24 <25" },
+  "workspaces": ["backend", "frontend"],
+  "scripts": {
+    "seed": "npm run seed -w backend",
+    "dev:backend": "npm run dev -w backend",
+    "test:backend": "npm test -w backend",
+    "typecheck:backend": "npm run typecheck -w backend"
+  }
+}
